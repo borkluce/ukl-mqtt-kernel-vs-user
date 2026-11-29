@@ -47,6 +47,13 @@ def parse_run(d):
     for l in lines(os.path.join(d, "serial.log")):
         if l.startswith("RUN_START "):
             r["guest_kernel"] = kv(l.split()).get("kernel", "")
+        elif l.startswith("GUEST_NET "):
+            for k, v in kv(l.split()[1:]).items():
+                r["guest_" + k] = v
+        elif l.startswith("GUEST_VULN "):
+            k, _, v = l.split(" ", 1)[1].partition("=")
+            if k in ("spectre_v2", "meltdown", "mds", "retbleed"):
+                r["vuln_" + k] = v
         elif l.startswith("LAUNCHER_STATUS="):
             r["launcher_status"] = l.split()[0].split("=", 1)[1]
         elif l.startswith(BENCH):
@@ -68,6 +75,9 @@ def parse_run(d):
             elif tag == "DRAIN":
                 r["unsent_after_drain"] = f.get("unsent_after_drain", "")
                 r["drain_errors"] = f.get("errors", "")
+            elif tag == "SOCKOPT":
+                r["sock_tcp_nodelay"] = f.get("tcp_nodelay", "")
+                r["sock_tcp_cork"] = f.get("tcp_cork", "")
             elif tag == "RECORDS":
                 r["sync_errors"] = f.get("sync_errors", "")
             elif tag.startswith("broker") and "connect_us" in l:

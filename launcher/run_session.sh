@@ -22,6 +22,7 @@ BROKER_CPU=${BROKER_CPU:-4} SUB_CPU=${SUB_CPU:-8}
 CTRL_CPUS=${CTRL_CPUS:-0,1}   # the runner, launcher polling loop and perf stay here, off the experiment cores
 BROKER_IP=${BROKER_IP:-192.168.150.1} BROKER_CONF=${BROKER_CONF:-launcher/mosquitto.conf}
 LOOP=${LOOP:-recover} COOLDOWN=${COOLDOWN:-5}
+NET_MODE=${NET_MODE:-default} MITIGATIONS=${MITIGATIONS:-off} SMAP_SMEP=${SMAP_SMEP:-off}
 EXPECT_HALT_POLL_NS=${EXPECT_HALT_POLL_NS:-0}
 INITRD=artifacts/common-initrd.cpio.xz
 OUT=results/$SESSION
@@ -43,13 +44,21 @@ mkdir -p "$OUT"
 taskset -pc "$CTRL_CPUS" $$ >/dev/null   # inherited by every child; QEMU, broker and subscriber re-pin themselves
 
 {
-  echo "session=$SESSION seed=$SEED reps=$REPS rates=\"$RATES\" configs=\"$CONFIGS\" loop=$LOOP"
+  echo "session=$SESSION seed=$SEED reps=$REPS rates=\"$RATES\" configs=\"$CONFIGS\" loop=$LOOP net_mode=$NET_MODE mitigations=$MITIGATIONS smap_smep=$SMAP_SMEP"
   echo "cpus vcpu=$VCPU_CPU sibling=$SIB_CPU emu=$EMU_CPU broker=$BROKER_CPU subscriber=$SUB_CPU control=$CTRL_CPUS cooldown_s=$COOLDOWN"
   echo "date=$(date -Is) host_kernel=$(uname -r)"
   echo "git_head=$($GIT rev-parse HEAD) git_modified_tracked_files=$($GIT status --porcelain --untracked-files=no | wc -l)"
   echo "qemu=$(qemu-system-x86_64 --version | head -1)"
   echo "mosquitto=$(mosquitto -h 2>&1 | head -1)"
   launcher/host_tune.sh status || true
+  echo "--- CPU topology (CORE = physical core; CPUs sharing a CORE are hyperthread siblings)"
+  lscpu -e=CPU,CORE,SOCKET,MAXMHZ 2>/dev/null || true
+  for c in $VCPU_CPU $SIB_CPU $BROKER_CPU $EMU_CPU $SUB_CPU; do
+    echo "cpu$c thread_siblings=$(cat /sys/devices/system/cpu/cpu$c/topology/thread_siblings_list 2>/dev/null || echo na)"
+  done
+  echo "--- $BROKER_CONF"
+  cat "$BROKER_CONF"
+  echo "---"
   cat configs/artifact-sha256.txt
 } > "$OUT/session.txt"
 
@@ -74,7 +83,7 @@ while read -r N BLOCK CFG RATE <&3; do   # fd 3: nothing in the loop can eat the
   D=$OUT/$RUN
   mkdir -p "$D"
   KERNEL=$(kernel_of "$CFG") MODE=$(mode_of "$CFG")
-  echo "n=$N block=$BLOCK config=$CFG mode=$MODE rate=$RATE kernel=$KERNEL start=$(date -Is)" > "$D/runner.txt"
+  echo "n=$N block=$BLOCK config=$CFG mode=$MODE rate=$RATE net_mode=$NET_MODE mitigations=$MITIGATIONS smap_smep=$SMAP_SMEP kernel=$KERNEL start=$(date -Is)" > "$D/runner.txt"
 
   # fresh broker on its own core
   taskset -c "$BROKER_CPU" mosquitto -c "$BROKER_CONF" > "$D/broker.log" 2>&1 &
@@ -91,6 +100,7 @@ while read -r N BLOCK CFG RATE <&3; do   # fd 3: nothing in the loop can eat the
   RC=0
   VCPU_CPU=$VCPU_CPU EMU_CPU=$EMU_CPU MONITOR_CPUS="$VCPU_CPU $SIB_CPU $BROKER_CPU $EMU_CPU" \
   EXTRA_PIDS="broker=$BROKER subscriber=$SUB" LOOP=$LOOP RATE=$RATE \
+  NET_MODE=$NET_MODE MITIGATIONS=$MITIGATIONS SMAP_SMEP=$SMAP_SMEP \
     launcher/launch.sh "$KERNEL" "$INITRD" "$MODE" "$RUN" "$D/serial.log" < /dev/null || RC=$?
 
   sleep 2   # the broker publishes $SYS once a second: let the counts after the final drain arrive

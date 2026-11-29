@@ -1,0 +1,2 @@
+n=8 block=2 config=c1 mode=user rate=100000 kernel=artifacts/upstream-default/bzImage start=2026-10-25T00:00:40+01:00
+launcher_rc=0 end=2026-10-25T00:01:23+01:00

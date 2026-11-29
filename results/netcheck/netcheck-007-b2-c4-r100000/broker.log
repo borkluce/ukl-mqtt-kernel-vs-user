@@ -1,0 +1,8 @@
+1792882793: New connection from 192.168.150.1:33408 on port 1883.
+1792882793: New client connected from 192.168.150.1:33408 as auto-006F48D7-E1E8-AAFC-D5A7-9EE5B0F75386 (p2, c1, k60).
+1792882793: Client auto-006F48D7-E1E8-AAFC-D5A7-9EE5B0F75386 disconnected.
+1792882793: New connection from 192.168.150.1:33414 on port 1883.
+1792882793: New client connected from 192.168.150.1:33414 as sub-logger (p2, c1, k60).
+1792882802: New connection from 192.168.150.128:57124 on port 1883.
+1792882802: New client connected from 192.168.150.128:57124 as ukl-publisher (p2, c1, k400).
+1792882835: Client sub-logger disconnected.

@@ -5,6 +5,9 @@
 # Environment:
 #   LOOP      thesis | recover (publisher loop, default thesis)
 #   RATE      max | N (messages per second; 0 = idle run; default max)
+#   NET_MODE  default | nodelay | cork (publisher socket mode, default "default")
+#   MITIGATIONS  off (default: "mitigations=off mds=off", as in the UKL launcher and paper) | default
+#   SMAP_SMEP off (default: hidden from the guest CPU and cleared on the command line) | on
 #   VCPU_CPU  host CPU for the guest vCPU thread ("CPU 0/KVM")
 #   EMU_CPU   host CPU for every other QEMU thread (main loop and virtio-net backend)
 #   MONITOR_CPUS  host CPUs whose busy time is recorded for the window (default: VCPU_CPU EMU_CPU),
@@ -28,10 +31,14 @@
 # window (host rx = guest tx), so per-message packet counts can be compared across configurations.
 set -euo pipefail
 KERNEL=$1 INITRD=$2 MODE=$3 RUN_ID=$4 LOG=$5
-LOOP=${LOOP:-thesis} RATE=${RATE:-max}
+LOOP=${LOOP:-thesis} RATE=${RATE:-max} NET_MODE=${NET_MODE:-default}
+MITIGATIONS=${MITIGATIONS:-off} SMAP_SMEP=${SMAP_SMEP:-off}
 case $MODE in user|ukl) ;; *) echo "mode must be user or ukl" >&2; exit 2 ;; esac
 case $LOOP in thesis|recover) ;; *) echo "LOOP must be thesis or recover" >&2; exit 2 ;; esac
 [[ $RATE == max || $RATE =~ ^[0-9]+$ ]] || { echo "RATE must be max or a number" >&2; exit 2; }
+case $NET_MODE in default|nodelay|cork) ;; *) echo "NET_MODE must be default, nodelay or cork" >&2; exit 2 ;; esac
+case $MITIGATIONS in off) MIT_ARGS="mitigations=off mds=off" ;; default) MIT_ARGS="" ;; *) echo "MITIGATIONS must be off or default" >&2; exit 2 ;; esac
+case $SMAP_SMEP in off) CPU_MODEL="host,-smap,-smep" SMAP_ARGS="clearcpuid=smap,smep" ;; on) CPU_MODEL="host" SMAP_ARGS="" ;; *) echo "SMAP_SMEP must be off or on" >&2; exit 2 ;; esac
 
 GUEST_IP=${GUEST_IP:-192.168.150.128}
 GUEST_MAC=${GUEST_MAC:-52:54:00:12:34:56}
@@ -71,10 +78,10 @@ rm -f "$PERF_LOG"
 
 taskset -c "$EMU_CPU" qemu-system-x86_64 \
   -name guest,debug-threads=on \
-  -cpu host,-smap,-smep -accel kvm -m "$MEM" -smp "$SMP" \
+  -cpu "$CPU_MODEL" -accel kvm -m "$MEM" -smp "$SMP" \
   -kernel "$KERNEL" -initrd "$INITRD" \
   -nodefaults -nographic -no-reboot -serial "file:$LOG" \
-  -append "console=ttyS0 panic=1 net.ifnames=0 biosdevname=0 clearcpuid=smap,smep mitigations=off mds=off -- $GUEST_IP $GUEST_MAC $MODE $RUN_ID $LOOP $RATE" \
+  -append "console=ttyS0 panic=1 net.ifnames=0 biosdevname=0 $SMAP_ARGS $MIT_ARGS -- $GUEST_IP $GUEST_MAC $MODE $RUN_ID $LOOP $RATE $NET_MODE" \
   -netdev tap,ifname="$TAPDEV",id=eth0,script=no,downscript=no \
   -device virtio-net-pci,netdev=eth0,mac="$GUEST_MAC" &
 QPID=$!
@@ -213,5 +220,5 @@ if [ $HAVE_START = 1 ] && [ $HAVE_END = 1 ]; then
     echo "PERF_SUMMARY unavailable" >> "$CPU_LOG"
   fi
 fi
-echo "LAUNCHER_STATUS=$STATUS run_id=$RUN_ID mode=$MODE loop=$LOOP rate=$RATE vcpu_cpu=$VCPU_CPU emu_cpu=$EMU_CPU" >> "$LOG"
+echo "LAUNCHER_STATUS=$STATUS run_id=$RUN_ID mode=$MODE loop=$LOOP rate=$RATE net_mode=$NET_MODE mitigations=$MITIGATIONS smap_smep=$SMAP_SMEP vcpu_cpu=$VCPU_CPU emu_cpu=$EMU_CPU" >> "$LOG"
 [ "$STATUS" = done ]

@@ -24,6 +24,13 @@
  *     (l. 208). __mqtt_send keeps sending queued messages despite this error (l. 516), so the
  *     queue drains, but the error is only reset by the reconnect path in mqtt_sync (l. 40-55),
  *     which needs a reconnect callback; mqtt_init sets none (l. 146).
+ *   - socket mode from argv[4] (default "default"): what the publisher asks of TCP
+ *       default  no socket options (the thesis behaviour; Nagle on, kernel autocorking as configured)
+ *       nodelay  TCP_NODELAY=1 after connect
+ *       cork     paced runs only: TCP_CORK=1 before each tick's batch, TCP_CORK=0 after its
+ *                mqtt_sync, so each tick's messages leave in as few packets as possible in every
+ *                configuration (used to separate packet batching from execution cost)
+ *     The socket's TCP_NODELAY and TCP_CORK values are logged after setup.
  *   - rate from argv[3]:
  *       absent or "max"  unpaced: publish one message, then mqtt_sync, as fast as possible
  *                        (the thesis loop).
@@ -43,6 +50,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <netinet/tcp.h>
 
 #include "mqtt.h"
 
@@ -149,11 +157,20 @@ int main(int argc, char *argv[]) {
         idle_forever();
         return 1;
     }
+    const char *net_mode = (argc > 4 && argv[4][0]) ? argv[4] : "default";
+    const int nodelay = strcmp(net_mode, "nodelay") == 0;
+    const int cork = strcmp(net_mode, "cork") == 0;
+    if (!nodelay && !cork && strcmp(net_mode, "default") != 0) {
+        printf(LOG "bad socket mode '%s'\n", net_mode);
+        printf(LOG "done, idling\n");
+        idle_forever();
+        return 1;
+    }
     char rate_str[24];
     if (paced) snprintf(rate_str, sizeof(rate_str), "%ld", rate);
     else snprintf(rate_str, sizeof(rate_str), "max");
-    printf(LOG "starting, run_id=%s loop=%s rate=%s duration=%d sec\n",
-           run_id, recover ? "recover" : "thesis", rate_str, DURATION_SEC);
+    printf(LOG "starting, run_id=%s loop=%s rate=%s net_mode=%s duration=%d sec\n",
+           run_id, recover ? "recover" : "thesis", rate_str, net_mode, DURATION_SEC);
 
     struct timespec t_conn0, t_conn1;
     clock_gettime(CLOCK_MONOTONIC, &t_conn0);
@@ -164,6 +181,19 @@ int main(int argc, char *argv[]) {
         printf(LOG "done, idling\n");
         idle_forever();
         return 1;
+    }
+
+    if (nodelay) {
+        int one = 1;
+        setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+    }
+    {
+        int nd = -1, ck = -1;
+        socklen_t len = sizeof(int);
+        getsockopt(sock, IPPROTO_TCP, TCP_NODELAY, &nd, &len);
+        len = sizeof(int);
+        getsockopt(sock, IPPROTO_TCP, TCP_CORK, &ck, &len);
+        printf(LOG "SOCKOPT run_id=%s net_mode=%s tcp_nodelay=%d tcp_cork=%d\n", run_id, net_mode, nd, ck);
     }
 
     struct mqtt_client client;
@@ -214,6 +244,8 @@ int main(int argc, char *argv[]) {
             due = (long long)rate * now_ns / 1000000000LL;
             batch = (long)(due - accepted);
         }
+        const int corked = cork && paced && batch > 0;
+        if (corked) { int on = 1; setsockopt(sock, IPPROTO_TCP, TCP_CORK, &on, sizeof(on)); }
         for (long b = 0; b < batch; b++) {
         int len = snprintf(payload, sizeof(payload),
                            "{\"run\":\"%s\",\"seq\":%ld,\"temp\":%ld,\"humidity\":%ld}",
@@ -246,10 +278,11 @@ int main(int argc, char *argv[]) {
             break;
         }
         }
-        if (stopped_on_error) break;
         /* drive both send and receive */
         enum MQTTErrors src = mqtt_sync(&client);
         if (src != MQTT_OK) record_sync_error(now_ns, src, 0);
+        if (corked) { int off = 0; setsockopt(sock, IPPROTO_TCP, TCP_CORK, &off, sizeof(off)); }   /* flush */
+        if (stopped_on_error) break;
         if (recover && client.error == MQTT_ERROR_SEND_BUFFER_IS_FULL) {
             client.error = MQTT_OK;     /* clears only this error code */
             recovery_events++;

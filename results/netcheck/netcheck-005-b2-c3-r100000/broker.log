@@ -1,0 +1,8 @@
+1792882697: New connection from 192.168.150.1:40204 on port 1883.
+1792882697: New client connected from 192.168.150.1:40204 as auto-A2912560-AA38-5C46-83B7-9BABFCD18BFE (p2, c1, k60).
+1792882697: Client auto-A2912560-AA38-5C46-83B7-9BABFCD18BFE disconnected.
+1792882697: New connection from 192.168.150.1:40208 on port 1883.
+1792882697: New client connected from 192.168.150.1:40208 as sub-logger (p2, c1, k60).
+1792882707: New connection from 192.168.150.128:54360 on port 1883.
+1792882707: New client connected from 192.168.150.128:54360 as ukl-publisher (p2, c1, k400).
+1792882740: Client sub-logger disconnected.
