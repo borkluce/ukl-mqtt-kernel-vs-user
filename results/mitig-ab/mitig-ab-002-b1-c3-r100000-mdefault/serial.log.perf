@@ -1,0 +1,10 @@
+# started on Sun Nov 29 21:46:40 2026
+
+<not counted>,,cpu_atom/cycles/G,0,0.00,,
+7157933981,,cpu_core/cycles/G,4722276571,100.00,,
+<not counted>,,cpu_atom/instructions/G,0,0.00,,
+17429254855,,cpu_core/instructions/G,4722282833,100.00,,
+<not counted>,,cpu_atom/cycles/H,0,0.00,,
+1860204888,,cpu_core/cycles/H,4722289984,100.00,,
+<not counted>,,cpu_atom/instructions/H,0,0.00,,
+1836305999,,cpu_core/instructions/H,4722296207,100.00,,

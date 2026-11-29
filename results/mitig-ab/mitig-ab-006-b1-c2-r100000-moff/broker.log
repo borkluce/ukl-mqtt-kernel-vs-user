@@ -1,0 +1,8 @@
+1795988981: New connection from 192.168.150.1:43576 on port 1883.
+1795988981: New client connected from 192.168.150.1:43576 as auto-FD8FAB2D-3B6D-EF89-D6A8-EA26BED435EA (p2, c1, k60).
+1795988981: Client auto-FD8FAB2D-3B6D-EF89-D6A8-EA26BED435EA disconnected.
+1795988981: New connection from 192.168.150.1:43592 on port 1883.
+1795988981: New client connected from 192.168.150.1:43592 as sub-logger (p2, c1, k60).
+1795988990: New connection from 192.168.150.128:59514 on port 1883.
+1795988990: New client connected from 192.168.150.128:59514 as ukl-publisher (p2, c1, k400).
+1795989024: Client sub-logger disconnected.

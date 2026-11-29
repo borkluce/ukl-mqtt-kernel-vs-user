@@ -1,0 +1,8 @@
+1795989649: New connection from 192.168.150.1:32992 on port 1883.
+1795989649: New client connected from 192.168.150.1:32992 as auto-D0AACE7F-EC0F-6C38-B639-6CCF7E921AA8 (p2, c1, k60).
+1795989649: Client auto-D0AACE7F-EC0F-6C38-B639-6CCF7E921AA8 disconnected.
+1795989649: New connection from 192.168.150.1:32994 on port 1883.
+1795989649: New client connected from 192.168.150.1:32994 as sub-logger (p2, c1, k60).
+1795989658: New connection from 192.168.150.128:54882 on port 1883.
+1795989659: New client connected from 192.168.150.128:54882 as ukl-publisher (p2, c1, k400).
+1795989692: Client sub-logger disconnected.

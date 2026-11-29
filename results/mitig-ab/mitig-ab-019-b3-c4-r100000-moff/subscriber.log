@@ -1,0 +1,2 @@
+SUBSCRIBER_READY run_id=mitig-ab-019-b3-c4-r100000-moff mode=sys-only
+SUBSCRIBER_DONE run_id=mitig-ab-019-b3-c4-r100000-moff received_this_run=0

@@ -1,0 +1,33 @@
+HOST schedstat_version=17 halt_poll_ns=0 governor=performance cur_khz=1999979 no_turbo=1
+CPU_SNAPSHOT label=start t=1795989563.549967088 tid=140907 oncpu_ns=44362988 utime_ticks=1 stime_ticks=2 last_cpu=6 comm=qemu-system-x86
+CPU_SNAPSHOT label=start t=1795989563.549967088 tid=140912 oncpu_ns=3538093 utime_ticks=0 stime_ticks=0 last_cpu=6 comm=qemu-system-x86
+CPU_SNAPSHOT label=start t=1795989563.549967088 tid=140913 oncpu_ns=2175969663 utime_ticks=197 stime_ticks=19 last_cpu=2 comm=CPU 0/KVM
+CPU_SNAPSHOT label=start t=1795989563.549967088 tid=140915 oncpu_ns=3991 utime_ticks=0 stime_ticks=0 last_cpu=6 comm=kvm-nx-lpage-re
+VHOST_THREADS label=start count=0
+SCHEDSTAT label=start t=1795989563.549967088 cpu2 0 0 0 0 0 0 514011285125 6694053950 5109047
+SCHEDSTAT label=start t=1795989563.549967088 cpu3 0 0 0 0 0 0 144948147089 4282140490 837112
+SCHEDSTAT label=start t=1795989563.549967088 cpu4 0 0 0 0 0 0 658193982267 5110422171 2897938
+SCHEDSTAT label=start t=1795989563.549967088 cpu6 0 0 0 0 0 0 278462230098 4271756231 4108868
+NETSTAT label=start guest_tx_packets=381 guest_tx_bytes=484091 guest_rx_packets=221 guest_rx_bytes=16145
+PROC_SNAPSHOT label=start t=1795989563.549967088 name=broker pid=140879 oncpu_ns=24736307
+PROC_SNAPSHOT label=start t=1795989563.549967088 name=subscriber pid=140883 oncpu_ns=7551758
+KVMSTAT label=start exits=na halt_exits=na halt_wakeup=na halt_attempted_poll=na halt_successful_poll=na halt_poll_invalid=na halt_poll_success_ns=na halt_poll_fail_ns=na halt_wait_ns=na irq_injections=na
+CPU_SNAPSHOT label=end t=1795989593.610932297 tid=140907 oncpu_ns=2417041631 utime_ticks=73 stime_ticks=167 last_cpu=6 comm=qemu-system-x86
+CPU_SNAPSHOT label=end t=1795989593.610932297 tid=140912 oncpu_ns=3538093 utime_ticks=0 stime_ticks=0 last_cpu=6 comm=qemu-system-x86
+CPU_SNAPSHOT label=end t=1795989593.610932297 tid=140913 oncpu_ns=6975262342 utime_ticks=677 stime_ticks=19 last_cpu=2 comm=CPU 0/KVM
+CPU_SNAPSHOT label=end t=1795989593.610932297 tid=140915 oncpu_ns=3991 utime_ticks=0 stime_ticks=0 last_cpu=6 comm=kvm-nx-lpage-re
+VHOST_THREADS label=end count=0
+SCHEDSTAT label=end t=1795989593.610932297 cpu2 0 0 0 0 0 0 518810463423 6698375378 5185405
+SCHEDSTAT label=end t=1795989593.610932297 cpu3 0 0 0 0 0 0 144971453132 4283328653 838014
+SCHEDSTAT label=end t=1795989593.610932297 cpu4 0 0 0 0 0 0 667681615064 5119817886 2929308
+SCHEDSTAT label=end t=1795989593.610932297 cpu6 0 0 0 0 0 0 280846209249 4283900908 4170641
+NETSTAT label=end guest_tx_packets=210823 guest_tx_bytes=291794666 guest_rx_packets=105834 guest_rx_bytes=6986446
+PROC_SNAPSHOT label=end t=1795989593.610932297 name=broker pid=140879 oncpu_ns=9491159586
+PROC_SNAPSHOT label=end t=1795989593.610932297 name=subscriber pid=140883 oncpu_ns=21948405
+KVMSTAT label=end exits=na halt_exits=na halt_wakeup=na halt_attempted_poll=na halt_successful_poll=na halt_poll_invalid=na halt_poll_success_ns=na halt_poll_fail_ns=na halt_wait_ns=na irq_injections=na
+CPU_SUMMARY wall_s=30.061 vcpu_s=4.799 qemu_total_s=7.172 qemu_other_s=2.373 vhost_threads=0
+CPU_BUSY cpu6=7.9% cpu2=16.0% cpu3=0.1% cpu4=31.6%
+PROC_SUMMARY broker_s=9.466 subscriber_s=0.014
+NET_SUMMARY guest_tx_packets=210442 guest_tx_bytes=291310575 guest_rx_packets=105613 guest_rx_bytes=6970301
+KVM_SUMMARY exits=na halt_exits=na halt_wakeup=na halt_attempted_poll=na halt_successful_poll=na halt_poll_invalid=na halt_poll_success_ns=na halt_poll_fail_ns=na halt_wait_ns=na irq_injections=na
+PERF_SUMMARY guest_cycles=6957211144 guest_instr=17906127948 host_cycles=2042917995 host_instr=2207401901 counted_s=4.692 vcpu_ghz=1.918

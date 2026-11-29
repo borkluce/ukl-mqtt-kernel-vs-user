@@ -1,0 +1,8 @@
+1795989840: New connection from 192.168.150.1:50958 on port 1883.
+1795989840: New client connected from 192.168.150.1:50958 as auto-C307D8EE-1FFC-AC44-433C-E15DE5756F1C (p2, c1, k60).
+1795989840: Client auto-C307D8EE-1FFC-AC44-433C-E15DE5756F1C disconnected.
+1795989840: New connection from 192.168.150.1:50970 on port 1883.
+1795989840: New client connected from 192.168.150.1:50970 as sub-logger (p2, c1, k60).
+1795989849: New connection from 192.168.150.128:42620 on port 1883.
+1795989849: New client connected from 192.168.150.128:42620 as ukl-publisher (p2, c1, k400).
+1795989883: Client sub-logger disconnected.

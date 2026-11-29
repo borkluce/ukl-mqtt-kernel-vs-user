@@ -1,0 +1,2 @@
+n=24 block=3 config=c2 mode=user rate=100000 net_mode=default offload=on mitigations=off smap_smep=off kernel=artifacts/upstream-uklcfg/bzImage start=2026-11-29T22:04:00+00:00
+launcher_rc=0 end=2026-11-29T22:04:43+00:00

@@ -1,0 +1,61 @@
+session=mitig-ab seed=1795988742 reps=3 rates="100000" configs="c1 c2 c3 c4" loop=recover net_mode=default offload=on mitigations="off default" smap_smep=off
+cpus vcpu=2 sibling=3 emu=6 broker=4 subscriber=8 control=0,1 cooldown_s=5
+date=2026-11-29T21:45:42+00:00 host_kernel=7.0.0-43-generic
+git_head=566cb6deaec96f611e9c20a11b1d0b0e90c689b7 git_modified_tracked_files=0
+qemu=QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+mosquitto=mosquitto version 2.0.18
+HOST_TUNE governor=performance epp=performance no_turbo=1 power_profile=performance halt_poll_ns=0 ac_online=1
+HOST_TUNE_CPU cpu=0 base_khz=2000000 min_khz=2000000 max_khz=2000000 cur_khz=2000000
+HOST_TUNE_CPU cpu=1 base_khz=2000000 min_khz=2000000 max_khz=2000000 cur_khz=2000022
+HOST_TUNE_CPU cpu=10 base_khz=1500000 min_khz=1500000 max_khz=1500000 cur_khz=1500000
+HOST_TUNE_CPU cpu=11 base_khz=1500000 min_khz=1500000 max_khz=1500000 cur_khz=1500000
+HOST_TUNE_CPU cpu=2 base_khz=2000000 min_khz=2000000 max_khz=2000000 cur_khz=2000000
+HOST_TUNE_CPU cpu=3 base_khz=2000000 min_khz=2000000 max_khz=2000000 cur_khz=1999723
+HOST_TUNE_CPU cpu=4 base_khz=2000000 min_khz=2000000 max_khz=2000000 cur_khz=2000000
+HOST_TUNE_CPU cpu=5 base_khz=2000000 min_khz=2000000 max_khz=2000000 cur_khz=2000000
+HOST_TUNE_CPU cpu=6 base_khz=2000000 min_khz=2000000 max_khz=2000000 cur_khz=2000000
+HOST_TUNE_CPU cpu=7 base_khz=2000000 min_khz=2000000 max_khz=2000000 cur_khz=1896136
+HOST_TUNE_CPU cpu=8 base_khz=1500000 min_khz=1500000 max_khz=1500000 cur_khz=1500052
+HOST_TUNE_CPU cpu=9 base_khz=1500000 min_khz=1500000 max_khz=1500000 cur_khz=1500000
+HOST_TUNE_IDLE cpu=2 enabled_states=POLL
+HOST_TUNE_IDLE cpu=4 enabled_states=POLL
+HOST_TUNE_IDLE cpu=6 enabled_states=POLL
+HOST_TUNE_CPUSET system.slice=0-1 8-11 init.scope=0-1 8-11
+--- CPU topology (CORE = physical core; CPUs sharing a CORE are hyperthread siblings)
+CPU CORE SOCKET    MAXMHZ
+  0    0      0 2000.0000
+  1    0      0 2000.0000
+  2    1      0 2000.0000
+  3    1      0 2000.0000
+  4    2      0 2000.0000
+  5    2      0 2000.0000
+  6    3      0 2000.0000
+  7    3      0 2000.0000
+  8    4      0 1500.0000
+  9    5      0 1500.0000
+ 10    6      0 1500.0000
+ 11    7      0 1500.0000
+cpu2 thread_siblings=2-3
+cpu3 thread_siblings=2-3
+cpu4 thread_siblings=4-5
+cpu6 thread_siblings=6-7
+cpu8 thread_siblings=8
+--- launcher/mosquitto.conf
+# Broker used for every run. Start by hand after launcher/setup_bridge.sh.
+listener 1883 192.168.150.1
+allow_anonymous true
+persistence false
+log_dest stdout
+log_type error
+log_type warning
+log_type notice
+connection_messages true
+# Publish $SYS counters every second (broker-side message counts).
+sys_interval 1
+---
+2b8fd2c9b0d2235c85033bc5f14139cf5a430dddd4a0149f27e8a03b9df342a3  artifacts/publisher-user/mqtt-publisher
+738ba721d8f5b876d2dc682380236acfa0f05b4cd0aa1ed6d6ae1acbd792f125  artifacts/subscriber/mqtt-subscriber
+6574523bb285e2b933c7241cdb2295c22bbbbc8b104579c8b2c26d179f40a06a  artifacts/ukl/vmlinuz
+07ed73ab8abc3044c6afef2359cfe7080efa545955cd7435b6970d0be55a4f33  artifacts/upstream-default/bzImage
+7e81b7d916fddbf4aecb1a00a49f8f7553785bbbf50c500411442a817185aa55  artifacts/upstream-uklcfg/bzImage
+ef00ce499994e6ff55ef4dcf0fca0c709add8a3bb70118d65ec279adb126deca  artifacts/common-initrd.cpio.xz

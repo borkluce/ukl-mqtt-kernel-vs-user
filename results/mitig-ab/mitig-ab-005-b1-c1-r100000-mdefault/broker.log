@@ -1,0 +1,8 @@
+1795988933: New connection from 192.168.150.1:34310 on port 1883.
+1795988933: New client connected from 192.168.150.1:34310 as auto-E6E39BDF-2079-8235-D7F7-086F43F3D948 (p2, c1, k60).
+1795988934: Client auto-E6E39BDF-2079-8235-D7F7-086F43F3D948 disconnected.
+1795988934: New connection from 192.168.150.1:34314 on port 1883.
+1795988934: New client connected from 192.168.150.1:34314 as sub-logger (p2, c1, k60).
+1795988943: New connection from 192.168.150.128:58520 on port 1883.
+1795988943: New client connected from 192.168.150.128:58520 as ukl-publisher (p2, c1, k400).
+1795988976: Client sub-logger disconnected.

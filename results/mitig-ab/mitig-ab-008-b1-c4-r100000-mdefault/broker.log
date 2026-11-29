@@ -1,0 +1,8 @@
+1795989077: New connection from 192.168.150.1:57674 on port 1883.
+1795989077: New client connected from 192.168.150.1:57674 as auto-071E1343-E9A6-AFC3-FE03-BC7ADDC7BE5E (p2, c1, k60).
+1795989077: Client auto-071E1343-E9A6-AFC3-FE03-BC7ADDC7BE5E disconnected.
+1795989077: New connection from 192.168.150.1:57678 on port 1883.
+1795989077: New client connected from 192.168.150.1:57678 as sub-logger (p2, c1, k60).
+1795989086: New connection from 192.168.150.128:59500 on port 1883.
+1795989086: New client connected from 192.168.150.128:59500 as ukl-publisher (p2, c1, k400).
+1795989119: Client sub-logger disconnected.
