@@ -1,0 +1,2 @@
+n=1 block=1 config=c1 mode=user rate=50000 net_mode=default mitigations=off smap_smep=off kernel=artifacts/upstream-default/bzImage start=2026-11-29T20:12:43+00:00
+launcher_rc=0 end=2026-11-29T20:13:26+00:00

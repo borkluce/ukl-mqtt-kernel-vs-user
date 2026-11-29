@@ -1,0 +1,8 @@
+1795984214: New connection from 192.168.150.1:58218 on port 1883.
+1795984214: New client connected from 192.168.150.1:58218 as auto-99119152-B894-603B-0C2D-27EDF5F2B3E7 (p2, c1, k60).
+1795984214: Client auto-99119152-B894-603B-0C2D-27EDF5F2B3E7 disconnected.
+1795984214: New connection from 192.168.150.1:58230 on port 1883.
+1795984214: New client connected from 192.168.150.1:58230 as sub-logger (p2, c1, k60).
+1795984223: New connection from 192.168.150.128:41220 on port 1883.
+1795984223: New client connected from 192.168.150.128:41220 as ukl-publisher (p2, c1, k400).
+1795984257: Client sub-logger disconnected.

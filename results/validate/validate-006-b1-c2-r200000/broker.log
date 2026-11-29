@@ -1,0 +1,8 @@
+1795983402: New connection from 192.168.150.1:38568 on port 1883.
+1795983402: New client connected from 192.168.150.1:38568 as auto-CF80F27B-2F46-D538-5BFE-F6A5FB7F8C9E (p2, c1, k60).
+1795983402: Client auto-CF80F27B-2F46-D538-5BFE-F6A5FB7F8C9E disconnected.
+1795983402: New connection from 192.168.150.1:38572 on port 1883.
+1795983402: New client connected from 192.168.150.1:38572 as sub-logger (p2, c1, k60).
+1795983412: New connection from 192.168.150.128:40930 on port 1883.
+1795983412: New client connected from 192.168.150.128:40930 as ukl-publisher (p2, c1, k400).
+1795983445: Client sub-logger disconnected.

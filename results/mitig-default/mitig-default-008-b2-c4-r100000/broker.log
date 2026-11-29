@@ -1,0 +1,8 @@
+1795984357: New connection from 192.168.150.1:54760 on port 1883.
+1795984357: New client connected from 192.168.150.1:54760 as auto-D9C3BB40-F16B-533C-D019-62CD6A9BCD61 (p2, c1, k60).
+1795984357: Client auto-D9C3BB40-F16B-533C-D019-62CD6A9BCD61 disconnected.
+1795984357: New connection from 192.168.150.1:54768 on port 1883.
+1795984357: New client connected from 192.168.150.1:54768 as sub-logger (p2, c1, k60).
+1795984367: New connection from 192.168.150.128:60426 on port 1883.
+1795984367: New client connected from 192.168.150.128:60426 as ukl-publisher (p2, c1, k400).
+1795984400: Client sub-logger disconnected.

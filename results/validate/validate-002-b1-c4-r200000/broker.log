@@ -1,0 +1,8 @@
+1795983211: New connection from 192.168.150.1:40526 on port 1883.
+1795983211: New client connected from 192.168.150.1:40526 as auto-0941EE73-F3DB-FE24-62A9-5F4065311D23 (p2, c1, k60).
+1795983211: Client auto-0941EE73-F3DB-FE24-62A9-5F4065311D23 disconnected.
+1795983211: New connection from 192.168.150.1:40528 on port 1883.
+1795983211: New client connected from 192.168.150.1:40528 as sub-logger (p2, c1, k60).
+1795983221: New connection from 192.168.150.128:56650 on port 1883.
+1795983221: New client connected from 192.168.150.128:56650 as ukl-publisher (p2, c1, k400).
+1795983254: Client sub-logger disconnected.

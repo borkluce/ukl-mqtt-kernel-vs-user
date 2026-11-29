@@ -1,0 +1,2 @@
+n=8 block=1 config=c4 mode=ukl rate=50000 net_mode=default mitigations=off smap_smep=off kernel=artifacts/ukl/vmlinuz start=2026-11-29T20:18:18+00:00
+launcher_rc=0 end=2026-11-29T20:19:00+00:00

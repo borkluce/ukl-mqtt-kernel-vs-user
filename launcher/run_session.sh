@@ -5,6 +5,9 @@
 #
 # usage: sudo launcher/run_session.sh <session> [reps] [rates] [configs]
 #   e.g. sudo launcher/run_session.sh pilot1 3 "0 1000 10000 100000 300000" "c1 c2 c3 c4"
+# Settings passed in the environment: NET_MODE, OFFLOAD, SMAP_SMEP, LOOP. MITIGATIONS may be a
+# list ("off default"): it then becomes a third factor, shuffled with configuration and rate inside
+# each block, so both settings are measured in the same session on the same host.
 #
 # Before: sudo launcher/host_tune.sh apply; sudo launcher/setup_bridge.sh; no mosquitto running
 # (the runner starts a fresh broker for every run, so its $SYS counters count only that run).
@@ -22,7 +25,9 @@ BROKER_CPU=${BROKER_CPU:-4} SUB_CPU=${SUB_CPU:-8}
 CTRL_CPUS=${CTRL_CPUS:-0,1}   # the runner, launcher polling loop and perf stay here, off the experiment cores
 BROKER_IP=${BROKER_IP:-192.168.150.1} BROKER_CONF=${BROKER_CONF:-launcher/mosquitto.conf}
 LOOP=${LOOP:-recover} COOLDOWN=${COOLDOWN:-5}
-NET_MODE=${NET_MODE:-default} MITIGATIONS=${MITIGATIONS:-off} SMAP_SMEP=${SMAP_SMEP:-off}
+NET_MODE=${NET_MODE:-default} MITIGATIONS=${MITIGATIONS:-off} SMAP_SMEP=${SMAP_SMEP:-off} OFFLOAD=${OFFLOAD:-on}
+for m in $MITIGATIONS; do case $m in off|default) ;; *) echo "MITIGATIONS entries must be off or default" >&2; exit 1 ;; esac; done
+MIT_FACTOR=0; [ "$(echo $MITIGATIONS | wc -w)" -gt 1 ] && MIT_FACTOR=1
 EXPECT_HALT_POLL_NS=${EXPECT_HALT_POLL_NS:-0}
 INITRD=artifacts/common-initrd.cpio.xz
 OUT=results/$SESSION
@@ -44,7 +49,7 @@ mkdir -p "$OUT"
 taskset -pc "$CTRL_CPUS" $$ >/dev/null   # inherited by every child; QEMU, broker and subscriber re-pin themselves
 
 {
-  echo "session=$SESSION seed=$SEED reps=$REPS rates=\"$RATES\" configs=\"$CONFIGS\" loop=$LOOP net_mode=$NET_MODE mitigations=$MITIGATIONS smap_smep=$SMAP_SMEP"
+  echo "session=$SESSION seed=$SEED reps=$REPS rates=\"$RATES\" configs=\"$CONFIGS\" loop=$LOOP net_mode=$NET_MODE offload=$OFFLOAD mitigations=\"$MITIGATIONS\" smap_smep=$SMAP_SMEP"
   echo "cpus vcpu=$VCPU_CPU sibling=$SIB_CPU emu=$EMU_CPU broker=$BROKER_CPU subscriber=$SUB_CPU control=$CTRL_CPUS cooldown_s=$COOLDOWN"
   echo "date=$(date -Is) host_kernel=$(uname -r)"
   echo "git_head=$($GIT rev-parse HEAD) git_modified_tracked_files=$($GIT status --porcelain --untracked-files=no | wc -l)"
@@ -62,28 +67,29 @@ taskset -pc "$CTRL_CPUS" $$ >/dev/null   # inherited by every child; QEMU, broke
   cat configs/artifact-sha256.txt
 } > "$OUT/session.txt"
 
-python3 - "$SEED" "$REPS" "$CONFIGS" "$RATES" > "$OUT/order.txt" <<'PY'
+python3 - "$SEED" "$REPS" "$CONFIGS" "$RATES" "$MITIGATIONS" > "$OUT/order.txt" <<'PY'
 import random, sys
 seed, reps = int(sys.argv[1]), int(sys.argv[2])
-cfgs, rates = sys.argv[3].split(), sys.argv[4].split()
+cfgs, rates, mits = sys.argv[3].split(), sys.argv[4].split(), sys.argv[5].split()
 rng = random.Random(seed)
 n = 0
 for block in range(1, reps + 1):
-    cells = [(c, r) for c in cfgs for r in rates]
+    cells = [(c, r, m) for c in cfgs for r in rates for m in mits]
     rng.shuffle(cells)
-    for c, r in cells:
+    for c, r, m in cells:
         n += 1
-        print(n, block, c, r)
+        print(n, block, c, r, m)
 PY
 
 TOTAL=$(wc -l < "$OUT/order.txt")
 echo "session $SESSION: $TOTAL runs, seed $SEED"
-while read -r N BLOCK CFG RATE <&3; do   # fd 3: nothing in the loop can eat the list
+while read -r N BLOCK CFG RATE MIT <&3; do   # fd 3: nothing in the loop can eat the list
   RUN=$(printf '%s-%03d-b%d-%s-r%s' "$SESSION" "$N" "$BLOCK" "$CFG" "$RATE")
+  [ "$MIT_FACTOR" = 1 ] && RUN="$RUN-m$MIT"
   D=$OUT/$RUN
   mkdir -p "$D"
   KERNEL=$(kernel_of "$CFG") MODE=$(mode_of "$CFG")
-  echo "n=$N block=$BLOCK config=$CFG mode=$MODE rate=$RATE net_mode=$NET_MODE mitigations=$MITIGATIONS smap_smep=$SMAP_SMEP kernel=$KERNEL start=$(date -Is)" > "$D/runner.txt"
+  echo "n=$N block=$BLOCK config=$CFG mode=$MODE rate=$RATE net_mode=$NET_MODE offload=$OFFLOAD mitigations=$MIT smap_smep=$SMAP_SMEP kernel=$KERNEL start=$(date -Is)" > "$D/runner.txt"
 
   # fresh broker on its own core
   taskset -c "$BROKER_CPU" mosquitto -c "$BROKER_CONF" > "$D/broker.log" 2>&1 &
@@ -100,7 +106,7 @@ while read -r N BLOCK CFG RATE <&3; do   # fd 3: nothing in the loop can eat the
   RC=0
   VCPU_CPU=$VCPU_CPU EMU_CPU=$EMU_CPU MONITOR_CPUS="$VCPU_CPU $SIB_CPU $BROKER_CPU $EMU_CPU" \
   EXTRA_PIDS="broker=$BROKER subscriber=$SUB" LOOP=$LOOP RATE=$RATE \
-  NET_MODE=$NET_MODE MITIGATIONS=$MITIGATIONS SMAP_SMEP=$SMAP_SMEP \
+  NET_MODE=$NET_MODE OFFLOAD=$OFFLOAD MITIGATIONS=$MIT SMAP_SMEP=$SMAP_SMEP \
     launcher/launch.sh "$KERNEL" "$INITRD" "$MODE" "$RUN" "$D/serial.log" < /dev/null || RC=$?
 
   sleep 2   # the broker publishes $SYS once a second: let the counts after the final drain arrive

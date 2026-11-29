@@ -1,0 +1,8 @@
+1795984739: New connection from 192.168.150.1:35636 on port 1883.
+1795984739: New client connected from 192.168.150.1:35636 as auto-7D047A59-BD29-EC95-6DC2-A968E56FD2BE (p2, c1, k60).
+1795984739: Client auto-7D047A59-BD29-EC95-6DC2-A968E56FD2BE disconnected.
+1795984739: New connection from 192.168.150.1:35640 on port 1883.
+1795984739: New client connected from 192.168.150.1:35640 as sub-logger (p2, c1, k60).
+1795984749: New connection from 192.168.150.128:56054 on port 1883.
+1795984749: New client connected from 192.168.150.128:56054 as ukl-publisher (p2, c1, k400).
+1795984782: Client sub-logger disconnected.

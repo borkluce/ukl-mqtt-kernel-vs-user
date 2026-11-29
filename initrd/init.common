@@ -7,6 +7,7 @@
 # Arguments after "--" on the kernel cmdline:
 #   $1 guest IP   $2 guest MAC   $3 mode (user|ukl)   $4 run ID   $5 loop (thesis|recover)
 #   $6 rate (max | messages per second, 0 = idle)   $7 socket mode (default|nodelay|cork)
+#   $8 offload (on|off): off turns TSO and GSO off on the guest NIC, so every packet is at most one MSS
 export HOME=/root LOGNAME=root TERM=vt100
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 
@@ -17,11 +18,12 @@ mount -t devtmpfs -o mode=0755 udev /dev
 mount -t devpts devpts /dev/pts
 ln -sf /proc/mounts /etc/mtab
 
-IP=$1 MAC=$2 MODE=$3 RUN_ID=$4 LOOP=${5:-thesis} RATE=${6:-max} NETMODE=${7:-default}
+IP=$1 MAC=$2 MODE=$3 RUN_ID=$4 LOOP=${5:-thesis} RATE=${6:-max} NETMODE=${7:-default} OFFLOAD=${8:-on}
 INF=$(/usr/sbin/ip -o link | awk -F ': ' -vIGNORECASE=1 '/'"$MAC"'/ { print $2 }')
 /usr/sbin/ip address flush dev "$INF"
 /usr/sbin/ip address add "$IP/24" brd + dev "$INF"
 /usr/sbin/ip link set "$INF" up
+[ "$OFFLOAD" = off ] && /usr/sbin/ethtool -K "$INF" tso off gso off
 
 echo -1 > /proc/sys/kernel/sched_rt_runtime_us
 sleep 5
@@ -29,14 +31,16 @@ sleep 5
 # Record what can influence packet aggregation and the cost of user/kernel transitions.
 p=/proc/sys/net
 echo "GUEST_NET tcp_autocorking=$(cat $p/ipv4/tcp_autocorking) tcp_congestion=$(cat $p/ipv4/tcp_congestion_control)" \
-     "tcp_wmem=$(tr '\t' ',' < $p/ipv4/tcp_wmem) qdisc=$(cat $p/core/default_qdisc 2>/dev/null || echo na)" \
-     "tso=$(/usr/sbin/ethtool -k "$INF" 2>/dev/null | awk '/^tcp-segmentation-offload:/ {print $2; exit}')"
+     "tcp_wmem=$(sed 's/[[:space:]]\+/,/g' $p/ipv4/tcp_wmem) qdisc=$(cat $p/core/default_qdisc 2>/dev/null || echo na)" \
+     "tso=$(/usr/sbin/ethtool -k "$INF" 2>/dev/null | awk '/^tcp-segmentation-offload:/ {print $2; exit}')" \
+     "gso=$(/usr/sbin/ethtool -k "$INF" 2>/dev/null | awk '/^generic-segmentation-offload:/ {print $2; exit}')" \
+     "mtu=$(cat /sys/class/net/$INF/mtu)"
 for v in /sys/devices/system/cpu/vulnerabilities/*; do
-  echo "GUEST_VULN ${v##*/}=$(tr ' ' '_' < "$v")"
+  echo "GUEST_VULN ${v##*/}=$(sed 's/ /_/g' "$v")"
 done
 echo "GUEST_CMDLINE $(cat /proc/cmdline)"
 
-echo "RUN_START mode=$MODE loop=$LOOP rate=$RATE net_mode=$NETMODE run_id=$RUN_ID kernel=$(uname -r) uptime=$(cut -d' ' -f1 /proc/uptime)"
+echo "RUN_START mode=$MODE loop=$LOOP rate=$RATE net_mode=$NETMODE offload=$OFFLOAD run_id=$RUN_ID kernel=$(uname -r) uptime=$(cut -d' ' -f1 /proc/uptime)"
 case "$MODE" in
   ukl)  /UKL "$RUN_ID" "$LOOP" "$RATE" "$NETMODE" ;;                 # exec of /UKL triggers the embedded publisher
   user) /usr/bin/mqtt-publisher "$RUN_ID" "$LOOP" "$RATE" "$NETMODE" ;;

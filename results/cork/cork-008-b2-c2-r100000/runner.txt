@@ -1,0 +1,2 @@
+n=8 block=2 config=c2 mode=user rate=100000 net_mode=cork mitigations=off smap_smep=off kernel=artifacts/upstream-uklcfg/bzImage start=2026-11-29T20:38:59+00:00
+launcher_rc=0 end=2026-11-29T20:39:42+00:00

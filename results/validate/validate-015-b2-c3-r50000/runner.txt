@@ -1,0 +1,2 @@
+n=15 block=2 config=c3 mode=user rate=50000 net_mode=default mitigations=off smap_smep=off kernel=artifacts/ukl/vmlinuz start=2026-11-29T20:23:52+00:00
+launcher_rc=0 end=2026-11-29T20:24:34+00:00
