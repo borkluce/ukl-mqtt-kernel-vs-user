@@ -99,6 +99,8 @@ def parse_run(d):
             r.update({k: v for k, v in kv(t[1:]).items()})
         elif t[0] == "NET_SUMMARY":
             r.update({k: v for k, v in kv(t[1:]).items()})
+        elif t[0] == "EXIT_SUMMARY":
+            r.update({k: v for k, v in kv(t[1:]).items()})
         elif t[0] == "PROC_SUMMARY":
             r.update({k: v for k, v in kv(t[1:]).items()})
         elif t[0] == "HOST":
@@ -121,6 +123,10 @@ def parse_run(d):
     tp, tb = num(r.get("guest_tx_packets")), num(r.get("guest_tx_bytes"))
     r["msgs_per_tx_packet"] = f"{brk / tp:.2f}" if tp and brk else ""
     r["bytes_per_tx_packet"] = f"{tb / tp:.0f}" if tp and tb is not None else ""
+    ea, tp2 = num(r.get("exits_all")), num(r.get("guest_tx_packets"))
+    r["exits_per_msg"] = f"{ea / brk:.3f}" if ea is not None and brk else ""
+    em = num(r.get("exits_ept_misconfig"))
+    r["mmio_exits_per_tx_packet"] = f"{em / tp2:.3f}" if em is not None and tp2 else ""
     gi = num(r.get("guest_instr"))
     r["guest_instr_per_msg"] = f"{gi / brk:.1f}" if gi is not None and brk else ""
     return r

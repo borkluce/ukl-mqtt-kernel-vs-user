@@ -15,6 +15,7 @@
 #             from the scheduler's run-time counters in /proc/schedstat (not the tick-sampled
 #             /proc/stat, which aliases with a guest that wakes on every host tick)
 #   PERF      1 (default) to count vCPU-thread cycles and instructions with perf, 0 to skip
+#   PERF_KVM  1 (default) to count the vCPU thread's VM exits by reason with KVM tracepoints, 0 to skip
 #   EXTRA_PIDS    other host processes to account in the same window, as name=pid pairs
 #             (the runner passes "broker=<pid> subscriber=<pid>")
 #
@@ -56,6 +57,13 @@ MONITOR_CPUS=${MONITOR_CPUS:-"$VCPU_CPU $EMU_CPU"}
 PERF=${PERF:-1}
 CPU_LOG=$LOG.cpu
 PERF_LOG=$LOG.perf
+PERF_KVM=${PERF_KVM:-1}
+PERF_KVM_LOG=$LOG.perfkvm
+# VM exits of the vCPU thread, counted with the kvm:kvm_exit tracepoint (tracefs works under
+# lockdown "integrity", unlike the KVM debugfs counters). Intel VMX exit reasons; the names are
+# printed in this order. A separate perf process, so a failure here cannot affect PERF_LOG.
+KVM_EXIT_NAMES="all ext_int hlt io_insn msr_write ept_violation ept_misconfig"
+KVM_EXIT_FILTERS="none 1 12 30 32 48 49"
 SCHEDSTAT_FILE=${SCHEDSTAT_FILE:-/proc/schedstat}
 KVM_DEBUGFS=${KVM_DEBUGFS:-/sys/kernel/debug/kvm}
 KVM_STATS="exits halt_exits halt_wakeup halt_attempted_poll halt_successful_poll halt_poll_invalid halt_poll_success_ns halt_poll_fail_ns halt_wait_ns irq_injections"
@@ -66,13 +74,20 @@ END_MARKER="UKL-MQTT-BENCH: PACING"
 ip link del "$TAPDEV" 2>/dev/null || true
 ip tuntap add dev "$TAPDEV" mode tap
 cleanup() { [ -n "${PERF_PID:-}" ] && kill -INT "$PERF_PID" 2>/dev/null || true
+            [ -n "${PERF_KVM_PID:-}" ] && kill -INT "$PERF_KVM_PID" 2>/dev/null || true
             [ -n "${QPID:-}" ] && kill "$QPID" 2>/dev/null || true; ip tuntap del dev "$TAPDEV" mode tap 2>/dev/null || true; }
 trap cleanup EXIT
 ip link set "$TAPDEV" master "$BRIDGE"
 ip link set "$TAPDEV" up
 : > "$LOG"
 : > "$CPU_LOG"
-rm -f "$PERF_LOG"
+rm -f "$PERF_LOG" "$PERF_KVM_LOG"
+stop_perf() {   # $1 = pid. SIGINT makes perf stat write its counts; never wait more than 2 s
+  [ -n "${1:-}" ] || return 0
+  kill -INT "$1" 2>/dev/null || true
+  for ((w = 0; w < 40; w++)); do kill -0 "$1" 2>/dev/null || break; sleep 0.05; done
+  kill -TERM "$1" 2>/dev/null || true; wait "$1" 2>/dev/null || true
+}
 { echo "HOST schedstat_$(head -1 "$SCHEDSTAT_FILE" | tr ' ' '=') halt_poll_ns=$(cat /sys/module/kvm/parameters/halt_poll_ns 2>/dev/null || echo na)" \
        "governor=$(cat /sys/devices/system/cpu/cpu$VCPU_CPU/cpufreq/scaling_governor 2>/dev/null || echo na)" \
        "cur_khz=$(cat /sys/devices/system/cpu/cpu$VCPU_CPU/cpufreq/scaling_cur_freq 2>/dev/null || echo na)" \
@@ -145,13 +160,18 @@ for ((t = 0; t < TIMEOUT * 20; t++)); do
       perf stat -x, -e cycles:G,instructions:G,cycles:H,instructions:H -t "$VCPU_TID" -o "$PERF_LOG" &
       PERF_PID=$!
     fi
+    if [ "$PERF_KVM" = 1 ] && command -v perf >/dev/null; then
+      kargs=()
+      for f in $KVM_EXIT_FILTERS; do
+        kargs+=(-e kvm:kvm_exit); [ "$f" = none ] || kargs+=(--filter "exit_reason == $f")
+      done
+      perf stat -x, "${kargs[@]}" -t "$VCPU_TID" -o "$PERF_KVM_LOG" 2>>"$PERF_KVM_LOG.err" &
+      PERF_KVM_PID=$!
+    fi
   fi
   if [ $HAVE_END = 0 ] && grep -q "$END_MARKER" "$LOG"; then
-    if [ -n "${PERF_PID:-}" ]; then   # SIGINT makes perf stat write its counts; never wait more than 2 s
-      kill -INT "$PERF_PID" 2>/dev/null || true
-      for ((w = 0; w < 40; w++)); do kill -0 "$PERF_PID" 2>/dev/null || break; sleep 0.05; done
-      kill -TERM "$PERF_PID" 2>/dev/null || true; wait "$PERF_PID" 2>/dev/null || true; PERF_PID=
-    fi
+    stop_perf "${PERF_PID:-}"; PERF_PID=
+    stop_perf "${PERF_KVM_PID:-}"; PERF_KVM_PID=
     snapshot end; HAVE_END=1
   fi
   if grep -q "$DONE_MARKER" "$LOG"; then STATUS=done; sleep 1; break; fi
@@ -220,6 +240,16 @@ if [ $HAVE_START = 1 ] && [ $HAVE_END = 1 ]; then
       }' "$PERF_LOG" >> "$CPU_LOG"
   else
     echo "PERF_SUMMARY unavailable" >> "$CPU_LOG"
+  fi
+  # VM exits by reason (one kvm:kvm_exit line per filter, in KVM_EXIT_NAMES order).
+  if [ -s "$PERF_KVM_LOG" ] && grep -q 'kvm_exit' "$PERF_KVM_LOG"; then
+    awk -F, -v names="$KVM_EXIT_NAMES" '
+      BEGIN { split(names, nm, " ") }
+      NF >= 3 && $3 ~ /kvm_exit/ { i++; v[i] = ($1 ~ /^[0-9]+$/) ? $1 : "na" }
+      END { line = "EXIT_SUMMARY"; for (j = 1; j <= i; j++) line = line " exits_" nm[j] "=" v[j]; print line }' \
+      "$PERF_KVM_LOG" >> "$CPU_LOG"
+  else
+    echo "EXIT_SUMMARY unavailable" >> "$CPU_LOG"
   fi
 fi
 echo "LAUNCHER_STATUS=$STATUS run_id=$RUN_ID mode=$MODE loop=$LOOP rate=$RATE net_mode=$NET_MODE offload=$OFFLOAD mitigations=$MITIGATIONS smap_smep=$SMAP_SMEP vcpu_cpu=$VCPU_CPU emu_cpu=$EMU_CPU" >> "$LOG"
